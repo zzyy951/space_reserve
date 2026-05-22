@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>活动室智能预约看板 - 现代版</title>
+    <style>
+        /* 引入现代系统字体栈 */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            /* 现代暗黑系调色板 (参考 Tailwind & Claude 设计) */
+            --bg-base: #09090b;       /* 最深层背景 */
+            --surface: #18181b;       /* 面板层 */
+            --surface-hover: #27272a; /* 面板悬浮/强调 */
+            --border-light: rgba(255, 255, 255, 0.08);
+            --border-grid: rgba(255, 255, 255, 0.04);
+            
+            /* 文本颜色层级 */
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+
+            /* 品牌与强调色 */
+            --brand-blue: #3b82f6;
+            --brand-blue-bg: rgba(59, 130, 246, 0.15);
+            --brand-blue-border: rgba(59, 130, 246, 0.3);
+            
+            --brand-indigo: #6366f1;
+            
+            --time-indicator: #ef4444; /* 珊瑚红，用于当前时间线 */
+
+            /* 布局变量 - 使用 vw/vh 保证 4K 和 1080P 完美等比缩放 */
+            --header-h: 11vh;
+            --sidebar-w: 16vw;
+            --radius-lg: 1vw;
+            --radius-md: 0.6vw;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5vh 1.5vw; /* 全局外边距，增加呼吸感 */
+            gap: 1.5vh;
+        }
+
+        /* ----- 顶部导航栏 ----- */
+        header {
+            height: var(--header-h);
+            background-color: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2vw;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.8vw;
+            font-size: 1.5vw;
+            font-weight: 600;
+            letter-spacing: 0.05vw;
+        }
+
+        .brand-icon {
+            width: 2.2vw;
+            height: 2.2vw;
+            background: linear-gradient(135deg, var(--brand-blue), var(--brand-indigo));
+            border-radius: 0.6vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+        }
+
+        /* 分段控制器 (Segmented Control) */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 2vw;
+        }
+
+        .segment-group {
+            display: flex;
+            background-color: var(--bg-base);
+            padding: 0.3vw;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-light);
+        }
+
+        .segment-btn {
+            padding: 0.6vw 1.8vw;
+            font-size: 1vw;
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-radius: 0.4vw;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .segment-btn.active {
+            background-color: var(--surface-hover);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .date-selector {
+            display: flex;
+            align-items: center;
+            gap: 0.5vw;
+            font-size: 1.1vw;
+            font-weight: 500;
+            color: var(--text-primary);
+            background: var(--surface-hover);
+            padding: 0.6vw 1.2vw;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-light);
+        }
+
+        /* 系统状态区 */
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 1.5vw;
+        }
+
+        .refresh-module {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.3vh;
+        }
+
+        .refresh-text {
+            font-size: 0.8vw;
+            color: var(--text-secondary);
+        }
+
+        .progress-track {
+            width: 6vw;
+            height: 0.4vh;
+            background-color: var(--bg-base);
+            border-radius: 1vw;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--brand-blue);
+            width: 100%;
+            border-radius: 1vw;
+            transition: width 1s linear;
+        }
+
+        .real-time {
+            font-size: 1.8vw;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.05vw;
+        }
+
+        /* ----- 主面板区 ----- */
+        main {
+            flex: 1;
+            background-color: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-light);
+            display: flex;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 左侧场地列表 */
+        .sidebar {
+            width: var(--sidebar-w);
+            background-color: var(--surface);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .board-header-left {
+            height: 7vh;
+            display: flex;
+            align-items: center;
+            padding-left: 2vw;
+            font-size: 0.9vw;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1vw;
+            border-bottom: 1px solid var(--border-light);
+            background-color: var(--surface);
+        }
+
+        .place-row-label {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            padding-left: 2vw;
+            font-size: 1.2vw;
+            font-weight: 500;
+            border-bottom: 1px solid var(--border-grid);
+            color: var(--text-primary);
+        }
+
+        .place-row-label:last-child {
+            border-bottom: none;
+        }
+
+        .place-indicator {
+            width: 0.4vw;
+            height: 1.5vh;
+            background-color: var(--surface-hover);
+            border-radius: 1vw;
+            margin-right: 1vw;
+        }
+
+        /* 右侧甘特图核心区 */
+        .timeline-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* X轴 表头 */
+        .x-axis {
+            height: 7vh;
+            display: flex;
+            border-bottom: 1px solid var(--border-light);
+            background-color: var(--surface);
+        }
+
+        .time-mark {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            padding-left: 0.5vw;
+            font-size: 0.9vw;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-left: 1px dashed var(--border-grid);
+        }
+        .time-mark:first-child { border-left: none; }
+
+        /* 背景网格 */
+        .grid-layer {
+            position: absolute;
+            top: 7vh;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            pointer-events: none;
+        }
+        .grid-line {
+            flex: 1;
+            border-left: 1px dashed var(--border-grid);
+        }
+        .grid-line:first-child { border-left: none; }
+
+        /* 数据行容器 */
+        .tracks-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 2;
+        }
+
+        .track {
+            flex: 1;
+            border-bottom: 1px solid var(--border-grid);
+            position: relative;
+            transition: background-color 0.2s;
+        }
+        .track:hover { background-color: rgba(255,255,255,0.01); }
+        .track:last-child { border-bottom: none; }
+
+        /* --- 现代版预约卡片 (Pill Design) --- */
+        .booking-pill {
+            position: absolute;
+            top: 15%;
+            height: 70%;
+            background: var(--brand-blue-bg);
+            border: 1px solid var(--brand-blue-border);
+            border-radius: 2vw; /* 大圆角胶囊状 */
+            display: flex;
+            align-items: center;
+            padding: 0 1.2vw;
+            color: var(--brand-blue);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            white-space: nowrap;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .booking-pill:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.2);
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        /* 卡片内部信息排版 */
+        .pill-content {
+            display: flex;
+            align-items: center;
+            gap: 1vw;
+            width: 100%;
+        }
+        
+        .pill-time {
+            font-size: 0.95vw;
+            font-weight: 700;
+            letter-spacing: 0.02vw;
+            padding-right: 1vw;
+            border-right: 1px solid var(--brand-blue-border);
+        }
+
+        .pill-user {
+            display: flex;
+            align-items: center;
+            gap: 0.5vw;
+            font-size: 0.9vw;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* 用户小图标 (SVG) */
+        .user-avatar {
+            width: 1.4vw;
+            height: 1.4vw;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- 当前时间指示器 (Modern Redline) --- */
+        .now-indicator {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--time-indicator), rgba(239, 68, 68, 0.1));
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .now-head {
+            position: absolute;
+            top: 6vh; /* 悬挂在表头下边缘 */
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--bg-base);
+            border: 2px solid var(--time-indicator);
+            color: var(--text-primary);
+            padding: 0.3vw 0.8vw;
+            border-radius: 1vw;
+            font-size: 0.8vw;
+            font-weight: 700;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+        }
+        
+        /* 顶部发光圆点 */
+        .now-indicator::before {
+            content: '';
+            position: absolute;
+            top: 7vh;
+            left: -3px;
+            width: 8px;
+            height: 8px;
+            background-color: var(--time-indicator);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--time-indicator);
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-icon">
+                <svg width="50%" height="50%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </div>
+            园区智能空间看板
+        </div>
+        
+        <div class="controls">
+            <div class="segment-group">
+                <div class="segment-btn active">乒乓球</div>
+                <div class="segment-btn">台球</div>
+            </div>
+            <div class="date-selector">
+                <svg width="1.2vw" height="1.2vw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                5月20日 (周三)
+            </div>
+        </div>
+
+        <div class="system-status">
+            <div class="refresh-module">
+                <div class="refresh-text">距下次刷新 10:00</div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="refresh-bar"></div>
+                </div>
+            </div>
+            <div class="real-time" id="clock">15:30:45</div>
+        </div>
+    </header>
+
+    <main>
+        <aside class="sidebar">
+            <div class="board-header-left">场地资源 (3)</div>
+            <div class="place-row-label"><div class="place-indicator"></div>1号乒乓桌</div>
+            <div class="place-row-label"><div class="place-indicator"></div>2号乒乓桌</div>
+            <div class="place-row-label"><div class="place-indicator"></div>3号乒乓桌</div>
+        </aside>
+
+        <section class="timeline-area">
+            <div class="x-axis">
+                <div class="time-mark">13:00</div>
+                <div class="time-mark">14:00</div>
+                <div class="time-mark">15:00</div>
+                <div class="time-mark">16:00</div>
+                <div class="time-mark">17:00</div>
+                <div class="time-mark">18:00</div>
+                <div class="time-mark">19:00</div>
+                <div class="time-mark">20:00</div>
+                <div class="time-mark">21:00</div>
+                <div class="time-mark">22:00</div>
+            </div>
+
+            <div class="grid-layer">
+                <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                <div class="grid-line"></div>
+            </div>
+
+            <div class="tracks-container">
+                <div class="track">
+                    <div class="booking-pill" style="left: 37.5%; width: 20%;">
+                        <div class="pill-content">
+                            <div class="pill-time">16:45 - 18:45</div>
+                            <div class="pill-user">
+                                <div class="user-avatar">
+                                    <svg width="0.8vw" height="0.8vw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                </div>
+                                张轩 | 188****8552
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="track">
+                    <div class="booking-pill" style="left: 37.5%; width: 20%;">
+                        <div class="pill-content">
+                            <div class="pill-time">16:45 - 18:45</div>
+                            <div class="pill-user">
+                                <div class="user-avatar">
+                                    <svg width="0.8vw" height="0.8vw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                </div>
+                                张轩 | 188****8552
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="track">
+                    <div class="booking-pill" style="left: 37.5%; width: 20%;">
+                        <div class="pill-content">
+                            <div class="pill-time">16:45 - 18:45</div>
+                            <div class="pill-user">
+                                <div class="user-avatar">
+                                    <svg width="0.8vw" height="0.8vw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                </div>
+                                张轩 | 188****8552
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="now-indicator" id="current-line" style="left: 25%;">
+                <div class="now-head" id="current-badge">15:30</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 渲染轴心常量配置 (13:00 - 23:00)
+        const START_HOUR = 13;
+        const TOTAL_MINUTES = 10 * 60;
+        
+        // 模拟刷新周期 (10分钟 = 600秒)
+        const REFRESH_INTERVAL = 600; 
+
+        function updateBoard() {
+            const now = new Date();
+            
+            // 为呈现演示效果，将演示时间锁定在 15:30，并加上真实的秒数跳动
+            const simHour = 15;
+            const simMin = 30;
+            const simSec = now.getSeconds();
+
+            // 更新右上角时钟
+            document.getElementById('clock').innerText = 
+                `${String(simHour).padStart(2,'0')}:${String(simMin).padStart(2,'0')}:${String(simSec).padStart(2,'0')}`;
+            
+            // 计算红线位移百分比
+            let minsFromStart = (simHour - START_HOUR) * 60 + simMin + (simSec / 60);
+            let percentage = (minsFromStart / TOTAL_MINUTES) * 100;
+            
+            // 越界保护
+            percentage = Math.max(0, Math.min(percentage, 100));
+
+            const lineEl = document.getElementById('current-line');
+            lineEl.style.left = percentage + '%';
+            
+            // 更新时间气泡文本
+            document.getElementById('current-badge').innerText = `${String(simHour).padStart(2,'0')}:${String(simMin).padStart(2,'0')}`;
+
+            // 模拟顶部刷新倒计时条 (假定以1分钟/60秒为循环演示)
+            const remainingPercent = ((60 - simSec) / 60) * 100;
+            document.getElementById('refresh-bar').style.width = remainingPercent + '%';
+        }
+
+        // 启动定时器，1秒刷新一次控制台动画
+        setInterval(updateBoard, 1000);
+        updateBoard();
+    </script>
+</body>
+</html>

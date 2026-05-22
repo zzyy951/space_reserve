@@ -1,0 +1,42 @@
+headers:{
+Request URL:https://admin.5laoban.com/admin/login/login
+Request Method:POST
+Status Code:200 OK
+Remote Address:127.0.0.1:7890
+Referrer Policy:strict-origin-when-cross-origin
+
+HTTP/1.1 200 OK
+Server: ESA
+Content-Type: text/html; charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Date: Wed, 20 May 2026 05:08:48 GMT
+Set-Cookie: admin_token=3f64cb718ec71cb23e5466d612cf5f97_account; expires=Thu, 21-May-2026 05:08:48 GMT; Max-Age=86400; path=/
+via: ens-cache35.l2eu95-10[1098,0,DP], ens-cache8.cn8821[1101,0,DP], ens-cache8.cn8821[1102,0]
+x-site-cache-status: DYNAMIC
+X-Powered-By: PHP/7.4.33
+Timing-Allow-Origin: *
+EagleId: 27aeb80e17792537271644148e
+
+POST /admin/login/login HTTP/1.1
+Accept: application/json, text/plain, */*
+Accept-Encoding: gzip, deflate, br, zstd
+Accept-Language: zh-CN,zh;q=0.9
+Connection: keep-alive
+Content-Length: 75
+Content-Type: application/x-www-form-urlencoded
+Cookie: acw_tc=27aeb81617792535058773968e65cf560d6d1a3ba62ce279e61d2b4ba7; cdn_sec_tc=27aeb81617792535058773968e65cf560d6d1a3ba62ce279e61d2b4ba7; Hm_lvt_c570442168005afad1c2c92b158189b1=1779253534; PHPSESSID=pk44f8aeip8uktu0gbsvdvq0q2
+Host: admin.5laoban.com
+Origin: https://admin.5laoban.com
+Referer: https://admin.5laoban.com/
+Sec-Fetch-Dest: empty
+Sec-Fetch-Mode: cors
+Sec-Fetch-Site: same-origin
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36
+applet-token: 8e308256ed3dd8322636e4205145ec36
+sec-ch-ua: "Chromium";v="148", "Google Chrome";v="148", "Not/A)Brand";v="99"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "Windows"
+timezone-offset: -28800000
+trace-id: 7855dce579d849daba168ab95bea940d
+}
