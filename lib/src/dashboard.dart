@@ -1457,6 +1457,19 @@ class _SummarySidebar extends StatelessWidget {
                     ),
                   ),
                 ),
+                SizedBox(height: scale.v(14)),
+              _SidebarMetricRow(
+                label: '工作日',
+                value: '16:45-23:45',
+                tone: _BusyTone.neutral,
+                scale: scale,
+              ),
+              _SidebarMetricRow(
+                label: '节假日',
+                value: '全天',
+                tone: _BusyTone.neutral,
+                scale: scale,
+              ),
               ],
             ),
           ),
@@ -1474,12 +1487,7 @@ class _SummarySidebar extends StatelessWidget {
                   ),
                   scale: scale,
                 ),
-              _SidebarMetricRow(
-                label: '营业时间',
-                value: '12:45-23:45',
-                tone: _BusyTone.neutral,
-                scale: scale,
-              ),
+
             ],
           ),
           SizedBox(height: scale.gap),

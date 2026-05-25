@@ -636,50 +636,29 @@ class UseInfoPayload {
 
   factory UseInfoPayload.merge(List<UseInfoPayload> payloads) {
     final areaMap = <int, AreaOption>{};
-    final placeSlotMap = <int, Map<String, TimeSlot>>{};
-    final placeMetaMap = <int, PlaceColumn>{};
+    final placeMap = <int, PlaceColumn>{};
 
     for (final payload in payloads) {
       for (final area in payload.areas) {
         areaMap.putIfAbsent(area.id, () => area);
       }
       for (final place in payload.places) {
-        placeMetaMap[place.id] = place;
-        final slotMap = placeSlotMap.putIfAbsent(
-          place.id,
-          () => <String, TimeSlot>{},
-        );
-        for (final slot in place.slots) {
-          slotMap['${slot.startTimestamp}_${slot.endTimestamp}'] = slot;
+        final existing = placeMap[place.id];
+        if (existing == null || place.slots.length > existing.slots.length) {
+          placeMap[place.id] = place;
         }
       }
     }
 
     final mergedAreas = areaMap.values.toList(growable: false);
-    final mergedPlaces =
-        placeMetaMap.entries
-            .map((entry) {
-              final meta = entry.value;
-              final slots = placeSlotMap[entry.key]!.values.toList(
-                growable: false,
-              )..sort((a, b) => a.startTimestamp.compareTo(b.startTimestamp));
-              return PlaceColumn(
-                id: meta.id,
-                areaId: meta.areaId,
-                areaName: meta.areaName,
-                title: meta.title,
-                description: meta.description,
-                slots: slots,
-              );
-            })
-            .toList(growable: false)
-          ..sort((left, right) {
-            final areaCompare = left.areaId.compareTo(right.areaId);
-            if (areaCompare != 0) {
-              return areaCompare;
-            }
-            return left.id.compareTo(right.id);
-          });
+    final mergedPlaces = placeMap.values.toList(growable: false)
+      ..sort((left, right) {
+        final areaCompare = left.areaId.compareTo(right.areaId);
+        if (areaCompare != 0) {
+          return areaCompare;
+        }
+        return left.id.compareTo(right.id);
+      });
 
     return UseInfoPayload(
       areas: mergedAreas,
@@ -695,6 +674,7 @@ class UseInfoPayload {
     if (oldPayload == null) {
       return newPayload;
     }
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final oldPlaceMap = <int, PlaceColumn>{
       for (final place in oldPayload.places) place.id: place,
     };
@@ -714,9 +694,11 @@ class UseInfoPayload {
       };
       final preservedOldSlots = oldPlace.slots
           .where(
-            (slot) => !newSlotKeys.contains(
-              '${slot.startTimestamp}_${slot.endTimestamp}',
-            ),
+            (slot) =>
+                slot.startTimestamp < now &&
+                !newSlotKeys.contains(
+                  '${slot.startTimestamp}_${slot.endTimestamp}',
+                ),
           )
           .toList(growable: false);
       if (preservedOldSlots.isEmpty) {
